@@ -11,10 +11,14 @@ class test_something(common.TransactionCase):
         self.record_user1 = self.env['res.users'].create({
             'partner_id': self.record_partner1.id,
             'login': 'anders',
+            'company_id': self.env.company.id,
+            'company_ids': [(6, 0, [self.env.company.id])],
         })
         self.record_user2 = self.env['res.users'].create({
             'partner_id': self.record_partner2.id,
             'login': 'bertil',
+            'company_id': self.env.company.id,
+            'company_ids': [(6, 0, [self.env.company.id])],
         })
         self.project = self.env['project.project'].create({
             'name': 'Test Project',
