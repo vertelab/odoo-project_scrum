@@ -16,3 +16,4 @@ project_sprint_module/security/ir.model.access.xml
 project_sprint_module/static/description/index.html
 project_task_id/static/description/index.html
 project_task_weight/static/description/index.html
+project_scrum/tests/test_pfile_sync.py
