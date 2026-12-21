@@ -56,15 +56,15 @@
      inkscape:pageopacity="0.0"
      inkscape:pageshadow="2"
      inkscape:zoom="1"
-     inkscape:cx="211"
+     inkscape:cx="164"
      inkscape:cy="105"
      inkscape:document-units="px"
      inkscape:current-layer="layer1"
      showgrid="false"
      inkscape:window-width="1625"
      inkscape:window-height="773"
-     inkscape:window-x="2042"
-     inkscape:window-y="102"
+     inkscape:window-x="295"
+     inkscape:window-y="104"
      inkscape:window-maximized="0"
      inkscape:pagecheckerboard="0">
     <inkscape:grid
@@ -136,56 +136,36 @@
     </g>
     <text
        xml:space="preserve"
-       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:18.2127px;line-height:125%;font-family:Ubuntu;-inkscape-font-specification:'Ubuntu, Normal';text-align:start;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:start;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
-       x="319.60678"
-       y="152.9953"
+       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:15px;line-height:125%;font-family:Ubuntu;-inkscape-font-specification:'Ubuntu, Normal';text-align:start;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:start;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       x="319.77063"
+       y="153.03708"
        id="text2039"><tspan
          sodipodi:role="line"
          id="tspan2037"
-         x="319.60678"
-         y="152.9953"
+         x="319.77063"
+         y="153.03708"
          style="stroke-width:1px">odoo-project_scrum</tspan><tspan
          sodipodi:role="line"
-         x="319.60678"
-         y="175.76115"
+         x="319.77063"
+         y="171.78708"
          id="tspan2041" /></text>
+    <image
+       width="22.4"
+       height="26.0"
+       preserveAspectRatio="none"
+       style="stroke-width:1.40431;image-rendering:optimizeQuality"
+       xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAADW0lEQVR4nO3ZX6ilUxjH8c8epxmd8WeiozFKx9T4U6iJ0Cgy5V+5QWHCXIiZC02aEvmvEOGCCyQzSqQpMYVM1MGFcTWTSVOmhPxJE1NOGGSG4+LZZffOu9+93ne95+zddL53e631rGf99vuutZ7neTuTk5MOBxYMewFtMS9k1JgXMousxAdYWsdo1IQcjzdxKXbgglTDURIyhjdwSvf3SfgYt6YYj5KQJ3FJoW0RXsKLWFhlPCpC1mBjRf86fIQT+w0YBSFnY1PCuFUq9s2whRyHrRhPHL8MUzin2DFMIQvwGpbXtBvH/WWTDYtHcGVD24uLDcMScjXuybD/vdgwDCFn4BV0MuZ4r9gw10KOEZv76Iw5fsADxca5FNLByzgtY44DuAE/FzvqCDkhYwHEv3ht5hx3YHtZR6qQk7FbQqjQh8vwYAO7Xl7HC/06U4QcKSLSCREqfCguplQmu4s4ooZNkc9xW9WAFCHP4dye3xdiF1Yn2C7GOyI8b8o0rsEfVYMGCdmAW0raJ/A+7q6w7WAzzhzgo4qZrv+vBg2sErIKT1f0j+EJ8dosLum/E9cPWsAAHhXH9UA6fepaS7FT+l7YIx7/F93fq8UTG0u0L2MKl+OflMFlT2Sh+BfqbOjT8SmuEifcFnkivhP3RZIIfZzdq0au3MMSvC2O6ZzN/Ze4b/bVMSp7IjdlLKKDs/CbOG2asEEkULUoEzLRcAG9HIuj8HVNu1elZYuHUCbksyYTlTAmkqYvE8fvwvqmzsqEPCvO77ZYgR/xd8WYX8Sp92dTJ2VCtopQpMpxXZbhIPaW9P2LG/FNjoN+F+ImcSF+mzN5gXERQRdftYexLXfyqpt9p4ixpnKdFPytEIfADN7FY21NXMU+XIFn2nDWw3IRP60Vr1Y2KdHvQVEFXIP9bTjt8pDY5K1QJ0PcIl616Rb8bhbBZmvUzdn3iJw75xDYLbHCXocmxYefROn/rQa2+0Vi1jpNqygzIrC7S/pmnREHx68NfVaSWw56ChcZkIZ2uQ+fZPrrSxt1re3i61JVTLUNj7fgqy9tFeimcaqorhfZKxKuWaXtSuPNuN3/++YAztPSpVfFbJRMn8f54rK7Dt/Pgo9DyMmrq9ghvkbNGcP+9NYa80JGjcNGyH+53IV6m3iZjAAAAABJRU5ErkJggg=="
+       id="image7153"
+       x="293.1"
+       y="131.30089" />
     <text
        xml:space="preserve"
-       style="font-style:normal;font-variant:normal;font-weight:500;font-stretch:normal;font-size:31.134px;line-height:1.25;font-family:'Futura PT';-inkscape-font-specification:'Futura PT, Medium';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-feature-settings:normal;text-align:start;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:start;fill:#000000;fill-opacity:0;stroke:none;stroke-width:1"
-       x="290.98041"
-       y="-104.52473"
-       id="text827"><tspan
-         sodipodi:role="line"
-         id="tspan825"
-         x="290.98041"
-         y="-104.52473"
-         style="fill:#000000;fill-opacity:1;stroke-width:1"></tspan></text>
-    <text
-       xml:space="preserve"
-       style="font-style:normal;font-variant:normal;font-weight:500;font-stretch:normal;font-size:36.441px;line-height:1.25;font-family:'Futura PT';-inkscape-font-specification:'Futura PT, Medium';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-feature-settings:normal;text-align:start;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:start;fill:#ffffff;fill-opacity:0;stroke:none;stroke-width:1"
-       x="351.74457"
-       y="-100.83463"
-       id="text823"><tspan
-         sodipodi:role="line"
-         id="tspan821"
-         x="351.74457"
-         y="-100.83463"
-         style="fill:#000000;fill-opacity:1;stroke-width:1"></tspan></text>
-    <text
-       xml:space="preserve"
-       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:15px;line-height:125%;font-family:Ubuntu;-inkscape-font-specification:'Ubuntu, Normal';text-align:end;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:end;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:26.6667px;line-height:125%;font-family:Ubuntu;-inkscape-font-specification:'Ubuntu, Normal';text-align:end;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:end;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
        x="518.0"
-       y="73.199997"
+       y="77.2"
        id="text2035"
        inkscape:export-xdpi="92"
-       inkscape:export-ydpi="92"><tspan
-         sodipodi:role="line"
-         x="518.0"
-         y="73.199997"
-         style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:26.6667px;font-family:Ubuntu;-inkscape-font-specification:'Ubuntu, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-feature-settings:normal;text-align:end;writing-mode:lr-tb;text-anchor:end;stroke-width:1px"
-         id="tspan847"><tspan
-           style="text-align:end;text-anchor:end"
-           id="tspan846">Project Scrum Portfolio</tspan></tspan></text>
+       inkscape:export-ydpi="92"><tspan sodipodi:role="line" x="518.0" y="77.2" style="font-size:26.6667px;text-anchor:end;fill:#000000">Project Scrum</tspan><tspan sodipodi:role="line" x="518.0" y="110.53" style="font-size:26.6667px;text-anchor:end;fill:#000000">Scrum Portfolio</tspan></text>
     <flowRoot
        xml:space="preserve"
        id="flowRoot844"
@@ -197,27 +177,5 @@
            x="206"
            y="-32" /></flowRegion><flowPara
          id="flowPara850" /></flowRoot>
-    <text
-       id="text845"
-       y="-106.52473"
-       x="113.98041"
-       style="font-style:normal;font-variant:normal;font-weight:500;font-stretch:normal;font-size:31.134px;line-height:1.25;font-family:'Futura PT';-inkscape-font-specification:'Futura PT, Medium';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-feature-settings:normal;text-align:start;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:start;fill:#000000;fill-opacity:0;stroke:none;stroke-width:1"
-       xml:space="preserve"><tspan
-         style="fill:#000000;fill-opacity:1;stroke-width:1"
-         y="-106.52473"
-         x="113.98041"
-         id="tspan843"
-         sodipodi:role="line"></tspan></text>
-    <text
-       id="text845-7"
-       y="-94.324753"
-       x="178.43298"
-       style="font-style:normal;font-variant:normal;font-weight:500;font-stretch:normal;font-size:31.134px;line-height:1.25;font-family:'Futura PT';-inkscape-font-specification:'Futura PT, Medium';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-feature-settings:normal;text-align:start;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:start;fill:#000000;fill-opacity:0;stroke:none;stroke-width:1"
-       xml:space="preserve"><tspan
-         style="fill:#000000;fill-opacity:1;stroke-width:1"
-         y="-94.324753"
-         x="178.43298"
-         id="tspan843-0"
-         sodipodi:role="line"></tspan></text>
   </g>
 </svg>
