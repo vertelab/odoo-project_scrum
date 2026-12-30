@@ -1,62 +1,75 @@
 name: pfiles repair
 
-# Reparation av utdata -- en EGEN arbetsflode, skild fran grinden.
+# Repair and notification -- a SEPARATE workflow, apart from the gate.
 #
-# Grinden (`pfiles`) ar check-only och read-only. Den ska svara pa en fraga:
-# expanderar varje p-fil till exakt sin fil? Nar svaret ar nej faller den, och
-# det ar allt den gor. Den ror inte repot.
+# The gate (`pfiles`) is check-only and read-only. It answers one question:
+# does every p-file expand to exactly its file? When the answer is no it
+# fails, and that is all it does. It does not touch the repo.
 #
-# Det har arbetsflodet startas av att grinden fallt (workflow_run -> completed),
-# och gor den enda mekaniska halvan av rättningen: expanderar p-filerna och
-# skriver OVER den committade utdatan. Kallan -- p-filen -- skrivs aldrig.
+# This workflow is started by the gate failing (workflow_run -> completed) and
+# does the only mechanical half of the fix: expands the p-files and writes
+# OVER the committed output. The source -- the p-file -- is never written.
 #
-# DARFOR ar de tva skilda, och inte ett jobb med `needs:`:
+# WHY they are separate, and not one run with a `needs:` job:
 #
-#   * Den roda korningen ligger kvar pa den commit som faktiskt hade en p-fil
-#     som inte stamde med sin fil. Det ar den som ar beviset och pekar ut
-#     commiten. Med ett `needs:`-jobb i samma korning blev hela korningen en
-#     enda historia dar rättningen dolde felet.
-#   * `workflow_run` ar en EGEN korning med sin EGEN logg och sitt EGEN
-#     utfall. Man kan se vilken commit som lagades utan att lasa inuti en
-#     annan korning.
-#   * Den roda korningen ar dessutom det som vackte den har -- en grind som
-#     lagar sig sjalv tyst ar ingen grind.
+#   * The red run stays on the commit that actually had a p-file out of step
+#     with its file. That run IS the evidence and it names the commit. With a
+#     `needs:` job inside the same run, the whole run became one story where
+#     the repair hid the failure.
+#   * `workflow_run` is a run of its own, with its own log and its own verdict.
+#     You can see which commit was repaired without reading inside another
+#     run.
+#   * The red run is also what woke this one -- a gate that quietly fixes
+#     itself is not a gate.
 #
-# VIKTIGT for anropande repon (darfor maste filen ligga dar, och pa default
-# branch -- `workflow_run` lases bara fran default branch):
+# The same job also sends the mail. GitHub's own "workflow failed" mail says
+# that something is red, not WHICH file, branch, module or who pushed -- and it
+# is GitHub's, so its content cannot be changed. See pfiles-notify.py.
 #
-#   cp .github/workflows/pfiles-repair.yml  ->  in i repot, pa default branch
+# IMPORTANT for calling repos (which is why this file has to live there, and on
+# the DEFAULT branch -- `workflow_run` is only read from the default branch):
 #
-# Se README: "Install in a new repo".
+#   cp .github/workflows/pfiles-repair.yml  ->  into the repo, default branch
+#
+# See README: "Install in a new repo".
 
 on:
   workflow_run:
-    # Namnet pa den ANROPANDE arbetsflodet, inte pa den ateranvanda filen.
-    # Varje repo har `name: pfiles` i sin tunna anropare.
+    # The NAME of the CALLING workflow, not the reused file. Every repo has
+    # `name: pfiles` in its thin caller.
     workflows: ["pfiles"]
     types: [completed]
 
 permissions:
-  # Reparationen pushar. Det ar den enda skrivande operationen i pfiles.
+  # The repair pushes; it is the only writing operation in pfiles.
   contents: write
-  # For att lasa den triggande korningens jobb och avgora VILKET jobb som
-  # fall(de) -- bara en expansionsavvikelse ska lagas, inte en gren-drift.
+  # To read the triggering run's jobs and decide WHICH job failed -- only an
+  # expansion deviation is repaired, never a branch drift.
   actions: read
 
 jobs:
   repair-expansion:
     runs-on: ubuntu-24.04
 
-    # Bara nar grinden faktiskt fallt. `workflow_run` triggar oavsett utfall
-    # (GitHub: "A workflow run is triggered regardless of the conclusion").
+    # Only when the gate actually failed. `workflow_run` fires regardless of
+    # the conclusion (GitHub: "A workflow run is triggered regardless of the
+    # conclusion of the previous workflow").
+    #
+    # This job does BOTH: it repairs the output (if the expansion failed) AND
+    # sends the mail (if ANYTHING failed). Hence 'failure' here -- a green run
+    # has nothing to repair and nothing to report.
+    #
+    # Both live here on purpose: `workflow_run` is the only run that KNOWS
+    # which job failed and which commit it was, and the only one that can push.
+    # The caller's own workflow cannot know either of those.
     if: >-
       ${{ github.event.workflow_run.conclusion == 'failure'
           && github.event.workflow_run.event != 'pull_request' }}
 
     steps:
-      # --checkout av DEN TRIGGANDE commiten, inte av default branch.
-      # `workflow_run` satter GITHUB_SHA till default branchens senaste commit,
-      # sa utan head_sha hade vi lagat fel trad.
+      # Check out the TRIGGERING commit, not the default branch. `workflow_run`
+      # sets GITHUB_SHA to the default branch's latest commit, so without
+      # head_sha we would repair the wrong tree.
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
@@ -73,42 +86,47 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          # En gren-drift (`sync`) ar INTE en expansionsavvikelse: den kraver
-          # att nagon valjer en kallgren (--from), vilket ar ett manniskobeslut.
-          # Bara `pfiles`-jobbets fall ska lagas har.
           gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID/jobs" \
             --jq '.jobs[] | select(.conclusion == "failure") | .name' \
             > /tmp/failed.txt
           echo "failed jobs:"; cat /tmp/failed.txt
-          # Jobb i en ATERANVAND workflow heter "<anroparens jobb> / <inre
-          # jobb>". Anroparen doper sitt jobb till "pfiles", sa ALLA inre jobb
-          # har prefixet "pfiles /" -- ett grep pa 'pfiles' matchar darfor
-          # aven sync och editions. Matcha i stallet pa det INRE namnet.
+
+          # Jobs inside a REUSED workflow are named "<caller job> / <inner job>".
+          # The caller names its job "pfiles", so every inner job is prefixed
+          # "pfiles /" -- a grep on 'pfiles' therefore matches sync and editions
+          # too. Match the INNER name instead.
+          #
+          # Three outcomes, and they differ in what may be done:
+          #   pfiles  the expansion deviated -- the output can be repaired
+          #   sync    the p-files differ between branches -- NO repair; choosing
+          #           a source branch (--from) is a human decision, and in
+          #           odoo-knowledge knowledge_ai is removed from 18.0 on
+          #           purpose (the other direction reinstates a crash)
+          #   other   editions etc. -- nothing to repair, but worth knowing
           if grep -qE '(^|/ )pfiles$' /tmp/failed.txt; then
             echo "repairable=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::inte expansionsgrinden som fall(de) -- inget att laga"
             echo "repairable=false" >> "$GITHUB_OUTPUT"
           fi
+          if grep -qE '(^|/ )sync$' /tmp/failed.txt; then
+            echo "sync_failed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "sync_failed=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      # Hämta skripten fran pfiles-ci. Samma ref som den triggande korningen
-      # anvande (workflow_sha), sa reparationen kors med exakt den grind som
-      # fall(de) -- inte med en nyare.
       - name: Which gate version did the caller pin?
         id: gate
-        if: steps.what.outputs.repairable == 'true'
         run: |
-          # Skripten maste komma fran samma ref som den triggande korningen
-          # anvande -- annars lagar vi med en grind som inte ar den som
-          # fall(de). head_sha ar anroparens commit, inte pfiles-ci:s, sa
-          # refen lases fran anroparens egen workflow-fil (den ar utcheckad).
+          # The scripts must come from the same ref the triggering run used --
+          # otherwise we repair with a gate that is not the one that failed.
+          # head_sha is the caller's commit, not pfiles-ci's, so the ref is read
+          # from the caller's own workflow file (which is checked out here).
           ref=$(grep -oE 'vertelab/pfiles-ci/\.github/workflows/pfiles\.yml@[^[:space:]]+' \
                   .github/workflows/pfiles.yml | head -1 | sed 's/.*@//')
           echo "caller pinned: ${ref:-<none>}"
           echo "ref=${ref:-main}" >> "$GITHUB_OUTPUT"
 
       - name: Fetch the gate scripts
-        if: steps.what.outputs.repairable == 'true'
         uses: actions/checkout@v5
         with:
           repository: vertelab/pfiles-ci
@@ -118,7 +136,6 @@ jobs:
           persist-credentials: false
 
       - name: Put the scripts in place
-        if: steps.what.outputs.repairable == 'true'
         run: |
           mkdir -p .github
           cp .pfiles-ci-src/scripts/pfiles-* .github/
@@ -132,10 +149,10 @@ jobs:
           preprocess --version
 
       - name: Derive VERSION from the branch
-        if: steps.what.outputs.repairable == 'true'
+        if: steps.what.outputs.repairable == 'true' || steps.what.outputs.sync_failed == 'true'
         run: |
-          # Samma harledning som grinden: grennamnet ar utagavan, och en gren
-          # som inte ar en utagava far den lagsta utagava .pfiles-ci namner.
+          # Same derivation as the gate: the branch name is the edition, and a
+          # branch that is not an edition gets the lowest one .pfiles-ci names.
           VERSION="${{ github.event.workflow_run.head_branch }}"
           case "$VERSION" in
             [0-9][0-9].0) ;;
@@ -145,16 +162,17 @@ jobs:
               ;;
           esac
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "repairing $VERSION at ${{ github.event.workflow_run.head_sha }}"
+          echo "running for $VERSION at ${{ github.event.workflow_run.head_sha }}"
 
       - name: Regenerate the committed output from its p-files
         if: steps.what.outputs.repairable == 'true'
         run: |
-          # --write: expandera p-filerna och skriv OVER den committade utdatan.
-          # Bara filer som HAR en p-fil, och bara utdatan. Kallan skrivs aldrig.
+          # --write: expand the p-files and write OVER the committed output.
+          # Only files that HAVE a p-file, and only the output. The source is
+          # never written.
           #
-          # pfiles-sync.py --apply anvands INTE: den jamfor GRENAR, sa pa en
-          # enstaka gren svarar den "Nothing to do" och lamnar driften kvar.
+          # pfiles-sync.py --apply is NOT used here: it compares BRANCHES, so on
+          # a single branch it answers "Nothing to do" and leaves the drift.
           python .github/pfiles-expand.py --repo . --version "$VERSION" --write
 
       - name: Commit and push the repaired output
@@ -162,8 +180,8 @@ jobs:
         run: |
           git config user.name  "pfiles-repair"
           git config user.email "pfiles-repair@vertel.se"
-          # -u: bara redan sparade filer. En p-fil utan committad utdata ar en
-          # tackningslucka som grinden ska rapportera, inte nagot vi fyller i.
+          # -u: only already-tracked files. A p-file with no committed output is
+          # a coverage gap for the gate to report, not something to fill in.
           git add -u
           if git diff --cached --quiet; then
             echo "::warning::no output changed -- the deviation is not in the expansion"
@@ -182,9 +200,52 @@ jobs:
       - name: Verify the repair
         if: steps.what.outputs.repairable == 'true'
         run: |
-          # Den fall(ande) korningen ar beviset; den kan inte bli grön i
-          # efterhand. Den har verifieringen visar att reparationen gjorde
-          # utdatan identisk med sin p-fil -- samma skript, samma utagava.
+          # The failing run is the evidence; it cannot turn green in hindsight.
+          # This verification shows that the repair made the output identical
+          # to its p-file -- same script, same edition.
           python .github/pfiles-check.py --version "$VERSION" .
           python .github/pfiles-expand.py --repo . --version "$VERSION" \
             --out /tmp/expand-verify
+
+      # ------------------------------------------------------------------
+      # The mail. Runs last, and even if the repair could not do anything:
+      # GitHub's own mail says that a run is red, not WHICH file, branch,
+      # module or who pushed.
+      #
+      # Two cases, different urgency:
+      #   sync       the p-files differ between branches -- there is NO repair,
+      #              you have to choose the source branch
+      #   expansion  the output deviated -- the repair has already run, so the
+      #              mail is for information
+      #
+      # Without SMTP_HOST it is a silent no-op: a broken mail path must never
+      # fail the gate.
+      # ------------------------------------------------------------------
+      - name: Tell the pusher
+        if: always() && (steps.what.outputs.sync_failed == 'true' || steps.what.outputs.repairable == 'true')
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          editions=$(sed -n 's/^editions:[[:space:]]*//p' .pfiles-ci | tr ' ' ',')
+          if [ "${{ steps.what.outputs.sync_failed }}" = "true" ]; then
+            python .github/pfiles-sync.py --repo . --check \
+              --editions "$editions" --json > /tmp/findings.json 2>/dev/null || true
+            python .github/pfiles-notify.py --repo . --branch "$BRANCH" \
+              --sha "$SHA" --kind sync --findings /tmp/findings.json
+          else
+            python .github/pfiles-expand.py --repo . --version "$VERSION" \
+              --out /tmp/stale-check --quiet 2>/dev/null \
+              | sed -n 's/^STALE //p' > /tmp/stale.txt || true
+            fixed=""
+            if [ "${{ steps.what.outputs.repairable }}" = "true" ]; then
+              fixed="--fixed"
+            fi
+            python .github/pfiles-notify.py --repo . --branch "$BRANCH" \
+              --sha "$SHA" --kind expansion --stale /tmp/stale.txt $fixed
+          fi
