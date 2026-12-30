@@ -17,3 +17,7 @@ project_sprint_module/static/description/index.html
 project_task_id/static/description/index.html
 project_task_weight/static/description/index.html
 project_scrum/tests/test_pfile_sync.py
+project_scrum/security/ir.access.csv
+project_scrum_external_tickets/security/ir.access.csv
+project_scrum_portfolio/security/ir.access.csv
+project_sprint_module/security/ir.access.csv
