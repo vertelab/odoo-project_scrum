@@ -1,0 +1,190 @@
+name: pfiles repair
+
+# Reparation av utdata -- en EGEN arbetsflode, skild fran grinden.
+#
+# Grinden (`pfiles`) ar check-only och read-only. Den ska svara pa en fraga:
+# expanderar varje p-fil till exakt sin fil? Nar svaret ar nej faller den, och
+# det ar allt den gor. Den ror inte repot.
+#
+# Det har arbetsflodet startas av att grinden fallt (workflow_run -> completed),
+# och gor den enda mekaniska halvan av rättningen: expanderar p-filerna och
+# skriver OVER den committade utdatan. Kallan -- p-filen -- skrivs aldrig.
+#
+# DARFOR ar de tva skilda, och inte ett jobb med `needs:`:
+#
+#   * Den roda korningen ligger kvar pa den commit som faktiskt hade en p-fil
+#     som inte stamde med sin fil. Det ar den som ar beviset och pekar ut
+#     commiten. Med ett `needs:`-jobb i samma korning blev hela korningen en
+#     enda historia dar rättningen dolde felet.
+#   * `workflow_run` ar en EGEN korning med sin EGEN logg och sitt EGEN
+#     utfall. Man kan se vilken commit som lagades utan att lasa inuti en
+#     annan korning.
+#   * Den roda korningen ar dessutom det som vackte den har -- en grind som
+#     lagar sig sjalv tyst ar ingen grind.
+#
+# VIKTIGT for anropande repon (darfor maste filen ligga dar, och pa default
+# branch -- `workflow_run` lases bara fran default branch):
+#
+#   cp .github/workflows/pfiles-repair.yml  ->  in i repot, pa default branch
+#
+# Se README: "Install in a new repo".
+
+on:
+  workflow_run:
+    # Namnet pa den ANROPANDE arbetsflodet, inte pa den ateranvanda filen.
+    # Varje repo har `name: pfiles` i sin tunna anropare.
+    workflows: ["pfiles"]
+    types: [completed]
+
+permissions:
+  # Reparationen pushar. Det ar den enda skrivande operationen i pfiles.
+  contents: write
+  # For att lasa den triggande korningens jobb och avgora VILKET jobb som
+  # fall(de) -- bara en expansionsavvikelse ska lagas, inte en gren-drift.
+  actions: read
+
+jobs:
+  repair-expansion:
+    runs-on: ubuntu-24.04
+
+    # Bara nar grinden faktiskt fallt. `workflow_run` triggar oavsett utfall
+    # (GitHub: "A workflow run is triggered regardless of the conclusion").
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'failure'
+          && github.event.workflow_run.event != 'pull_request' }}
+
+    steps:
+      # --checkout av DEN TRIGGANDE commiten, inte av default branch.
+      # `workflow_run` satter GITHUB_SHA till default branchens senaste commit,
+      # sa utan head_sha hade vi lagat fel trad.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Which job failed?
+        id: what
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          # En gren-drift (`sync`) ar INTE en expansionsavvikelse: den kraver
+          # att nagon valjer en kallgren (--from), vilket ar ett manniskobeslut.
+          # Bara `pfiles`-jobbets fall ska lagas har.
+          gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID/jobs" \
+            --jq '.jobs[] | select(.conclusion == "failure") | .name' \
+            > /tmp/failed.txt
+          echo "failed jobs:"; cat /tmp/failed.txt
+          # Jobb i en ATERANVAND workflow heter "<anroparens jobb> / <inre
+          # jobb>". Anroparen doper sitt jobb till "pfiles", sa ALLA inre jobb
+          # har prefixet "pfiles /" -- ett grep pa 'pfiles' matchar darfor
+          # aven sync och editions. Matcha i stallet pa det INRE namnet.
+          if grep -qE '(^|/ )pfiles$' /tmp/failed.txt; then
+            echo "repairable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::inte expansionsgrinden som fall(de) -- inget att laga"
+            echo "repairable=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Hämta skripten fran pfiles-ci. Samma ref som den triggande korningen
+      # anvande (workflow_sha), sa reparationen kors med exakt den grind som
+      # fall(de) -- inte med en nyare.
+      - name: Which gate version did the caller pin?
+        id: gate
+        if: steps.what.outputs.repairable == 'true'
+        run: |
+          # Skripten maste komma fran samma ref som den triggande korningen
+          # anvande -- annars lagar vi med en grind som inte ar den som
+          # fall(de). head_sha ar anroparens commit, inte pfiles-ci:s, sa
+          # refen lases fran anroparens egen workflow-fil (den ar utcheckad).
+          ref=$(grep -oE 'vertelab/pfiles-ci/\.github/workflows/pfiles\.yml@[^[:space:]]+' \
+                  .github/workflows/pfiles.yml | head -1 | sed 's/.*@//')
+          echo "caller pinned: ${ref:-<none>}"
+          echo "ref=${ref:-main}" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the gate scripts
+        if: steps.what.outputs.repairable == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: vertelab/pfiles-ci
+          ref: ${{ steps.gate.outputs.ref }}
+          path: .pfiles-ci-src
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Put the scripts in place
+        if: steps.what.outputs.repairable == 'true'
+        run: |
+          mkdir -p .github
+          cp .pfiles-ci-src/scripts/pfiles-* .github/
+          chmod +x .github/pfiles-*.py
+
+      - name: Install preprocess
+        if: steps.what.outputs.repairable == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "preprocess==2.0.0"
+          preprocess --version
+
+      - name: Derive VERSION from the branch
+        if: steps.what.outputs.repairable == 'true'
+        run: |
+          # Samma harledning som grinden: grennamnet ar utagavan, och en gren
+          # som inte ar en utagava far den lagsta utagava .pfiles-ci namner.
+          VERSION="${{ github.event.workflow_run.head_branch }}"
+          case "$VERSION" in
+            [0-9][0-9].0) ;;
+            *)
+              derived=$(printf '%s' "$VERSION" | grep -oE '[0-9][0-9]\.0' | head -1)
+              VERSION="${derived:-$(sed -n 's/^editions:[[:space:]]*//p' .pfiles-ci | awk '{print $1}')}"
+              ;;
+          esac
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "repairing $VERSION at ${{ github.event.workflow_run.head_sha }}"
+
+      - name: Regenerate the committed output from its p-files
+        if: steps.what.outputs.repairable == 'true'
+        run: |
+          # --write: expandera p-filerna och skriv OVER den committade utdatan.
+          # Bara filer som HAR en p-fil, och bara utdatan. Kallan skrivs aldrig.
+          #
+          # pfiles-sync.py --apply anvands INTE: den jamfor GRENAR, sa pa en
+          # enstaka gren svarar den "Nothing to do" och lamnar driften kvar.
+          python .github/pfiles-expand.py --repo . --version "$VERSION" --write
+
+      - name: Commit and push the repaired output
+        if: steps.what.outputs.repairable == 'true'
+        run: |
+          git config user.name  "pfiles-repair"
+          git config user.email "pfiles-repair@vertel.se"
+          # -u: bara redan sparade filer. En p-fil utan committad utdata ar en
+          # tackningslucka som grinden ska rapportera, inte nagot vi fyller i.
+          git add -u
+          if git diff --cached --quiet; then
+            echo "::warning::no output changed -- the deviation is not in the expansion"
+            exit 0
+          fi
+          git commit -q -m "pfiles: regenerate output from its p-file ($VERSION)
+
+          Committed output differed from the expansion of its own p-file. The
+          p-file is the source, so the output is regenerated from it -- no
+          source file is touched.
+
+          Repair for the failing pfiles gate run:
+          ${{ github.event.workflow_run.html_url }}"
+          git push origin "HEAD:refs/heads/${{ github.event.workflow_run.head_branch }}"
+
+      - name: Verify the repair
+        if: steps.what.outputs.repairable == 'true'
+        run: |
+          # Den fall(ande) korningen ar beviset; den kan inte bli grön i
+          # efterhand. Den har verifieringen visar att reparationen gjorde
+          # utdatan identisk med sin p-fil -- samma skript, samma utagava.
+          python .github/pfiles-check.py --version "$VERSION" .
+          python .github/pfiles-expand.py --repo . --version "$VERSION" \
+            --out /tmp/expand-verify
